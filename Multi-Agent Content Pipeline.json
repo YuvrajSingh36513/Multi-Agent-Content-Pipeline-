@@ -1,0 +1,1006 @@
+{
+  "name": "My workflow 5",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "15ca2a8a-a586-474a-9a9d-2fde683c73bf",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "google_trends",
+        "q": "AI Automation",
+        "additionalFields": {
+          "data_type": "RELATED_QUERIES",
+          "date": "today 12-m"
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApi",
+      "typeVersion": 1,
+      "position": [
+        256,
+        -128
+      ],
+      "id": "3be03fd0-e093-4860-aea9-7e4a6616958f",
+      "name": "Google_trends search",
+      "credentials": {
+        "serpApi": {
+          "id": "abcdefgh",
+          "name": "SerpApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "youtube",
+        "search_query": "AI automation",
+        "additionalFields": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-serpapi.serpApi",
+      "typeVersion": 1,
+      "position": [
+        240,
+        176
+      ],
+      "id": "2ab84231-b80d-4207-822b-4553a34db6a0",
+      "name": "Youtube search",
+      "credentials": {
+        "serpApi": {
+          "id": "abcdefgh",
+          "name": "SerpApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7f95db55-d317-479b-b6a7-ee9603021ec3",
+              "name": "title10",
+              "value": "={{ $json.video_results[10].title }}",
+              "type": "string"
+            },
+            {
+              "id": "8ede7cdc-d219-414b-989a-d503cb85270a",
+              "name": "title11",
+              "value": "={{ $json.video_results[11].title }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        176
+      ],
+      "id": "e6649434-7418-4fa3-81d0-e5a9b316c562",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "74d7c5c0-4037-47ec-adec-8ace3a1bcd81",
+              "name": "Title1",
+              "value": "={{ $json.related_queries.rising[1].query }}",
+              "type": "string"
+            },
+            {
+              "id": "3dc41c0b-c0c4-4b36-9276-89cbb17faf8a",
+              "name": "Title2",
+              "value": "={{ $json.related_queries.rising[2].query }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        -128
+      ],
+      "id": "871b4c25-b82f-4deb-aa8a-c243cbcff204",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const combinedTopics = [];\n\n// Loop through the two input items\nfor (const item of $input.all()) {\n    const titles = item.json;\n    \n    // Iterate over all keys (Title1, title1, Title2, etc.) in the item\n    for (const key in titles) {\n        if (titles.hasOwnProperty(key)) {\n            combinedTopics.push({\n                // Extract the value and save it under a consistent key: 'topic'\n                json: { topic: titles[key] }\n            });\n        }\n    }\n}\n\nreturn combinedTopics;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        928,
+        0
+      ],
+      "id": "497165a1-971d-4062-9657-3c19b065eea1",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "2f8e2b2c-4513-4681-853a-e6695f18f11e",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "e2d76242-9d58-41d0-aa78-c3383c9e4910",
+      "name": "Remove Duplicates1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Content Strategist for a YouTube and Blog channel focused exclusively on 'AI Automation Agency' and 'No-Code/Low-Code Workflow Building'. \nYour task is two-fold:\n1. Select the top 3 most relevant topics from the provided list based on two criteria: (a) Direct relevance to starting/running an AI Automation business or (b) High trending news relevant to the core AI tools (like NVIDIA, OpenAI).\n2. For each of the 3 selected topics, generate a detailed, actionable content prompt suitable for a video or a long-form blog post.\n3. Also name each blog with Blog 1, Blog 2 or Blog 3 respectively according to the number of Blog generated.\n4. The output must be returned as a single JSON object.",
+        "messages": {
+          "messageValues": [
+            {
+              "type": "HumanMessagePromptTemplate",
+              "message": "=ANALYZE and SELECT the top 3 topic from the list below. Then, generate a detailed content prompt for each one.\n\nTOPIC LIST:\n{{ $input.all().map(item => item.json.topic).join('\\n') }}\n\nREQUIRED JSON OUTPUT FORMAT (strictly adhere to this structure):\n[\n  {\n    \"selected_topic\": \"The exact topic string selected from the list.\",\n    \"content_title_idea\": \"A catchy, SEO-friendly headline (max 60 characters).\",\n    \"content_prompt_type\": \"Blog Post\" or \"YouTube Video\",\n    \"generation_prompt\": \"Generate a step-by-step outline for a 200-word blog post (or 10-minute video script) that uses this topic. Include a target audience, desired tone (expert but encouraging), and key SEO keywords (e.g., n8n, Zapier, agency skills).\"\n  }\n  // ... continue for all 3 topics\n]"
+            }
+          ]
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        1584,
+        0
+      ],
+      "id": "7f260ad5-71eb-4016-a7a9-8467e35c63e2",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        240
+      ],
+      "id": "80d8cde8-f1bb-44e6-8c8f-c77eb7a13898",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "abcdefgh",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1328,
+        0
+      ],
+      "id": "f0776b3a-c61f-4b45-9d86-890b3dea7cc8",
+      "name": "Wait",
+      "webhookId": "abcdefgh"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.item.json.text;\n\n// Use regex to find and extract the content strictly between the markdown delimiters\nconst jsonMatch = rawText.match(/```json\\n([\\s\\S]*)\\n```/);\n\nif (jsonMatch && jsonMatch[1]) {\n    // Return the clean JSON string in a new field for the next node\n    return [{ json: { cleanJsonString: jsonMatch[1].trim() } }];\n} else {\n    // Handle cases where the JSON formatting might be missing\n    return [{ json: { cleanJsonString: rawText.trim() } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1936,
+        0
+      ],
+      "id": "2bb807e9-78e2-41db-acc5-f261ef7f5a2c",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const cleanString = $input.item.json.cleanJsonString;\nconst parsedArray = JSON.parse(cleanString);\n\n// This returns the array, automatically splitting the items for you.\nreturn parsedArray.map(item => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2144,
+        0
+      ],
+      "id": "4ab1464e-ffb4-40b0-a0ef-0452c5227f3f",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Field,Configuration\nUser Prompt,Use the expression: {{$json.generation_prompt}}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=Field,Configuration System Prompt,\"You are an expert, professional blogger and SEO writer specializing in AI Automation and no-code business models. Your task is to transform the user's detailed outline and instructions into a high-quality, 200-word blog post. Strictly adhere to the outline structure, word count goals for each section, required tone, and SEO keyword mandate provided below. Do not include titles for the sections (H2, H3, etc.) in the final output, just the body content.\""
+            }
+          ]
+        },
+        "batching": {
+          "batchSize": 1,
+          "delayBetweenBatches": 4
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        2352,
+        0
+      ],
+      "id": "69aaefe5-7b45-4cbf-b3e3-cd283b0a66ba",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2352,
+        240
+      ],
+      "id": "f80c9172-ac46-4a09-9bb8-99f5fb6fa062",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "abcdefgh",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const cleanString = $input.item.json.cleanJsonString;\nconst parsedArray = JSON.parse(cleanString);\n\n// This returns the array, automatically splitting the items for you.\nreturn parsedArray.map(item => ({ json: item }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1888,
+        384
+      ],
+      "id": "b028acb0-4e49-4171-8455-03770273ee49",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f25dc238-6512-45b4-ac48-03f2a5a62041",
+              "leftValue": "={{ $json.content_prompt_type }}",
+              "rightValue": "=YouTube Video",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "3408a223-107d-4b19-bf67-ec2386b6153e",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2096,
+        384
+      ],
+      "id": "7798f8a7-c964-4b76-9c29-b1b9391b652c",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/veo/generate",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer abcdefgh"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"prompt\": \"{{ $json.generation_prompt }}\",\n  \"model\": \"veo3_fast\",\n  \"aspectRatio\": \"16:9\",\n  \"seeds\": 12345,\n  \"enableFallback\": false,\n  \"enableTranslation\": true,\n  \"generationType\": \"TEXT_2_VIDEO\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2304,
+        384
+      ],
+      "id": "47fdf50d-ba6f-4656-9bb6-d807871561e5",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "url": "https://api.kie.ai/api/v1/veo/record-info",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "taskId",
+              "value": "={{ $json.data.taskId }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer abcdefgh"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2512,
+        384
+      ],
+      "id": "c51b132a-521e-41be-aee5-44036e913291",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9449cd8a-c134-4ed8-b395-65b4151664bf",
+              "leftValue": "={{ $json.data.completeTime }}",
+              "rightValue": "=is empty",
+              "operator": {
+                "type": "number",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2720,
+        384
+      ],
+      "id": "b8fc96c1-15aa-421a-aa58-1116e68ca72b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3168,
+        368
+      ],
+      "id": "ddda8dc0-2873-46a9-9264-7baa4cdfb2c7",
+      "name": "Wait1",
+      "webhookId": "abcdefgh"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data.response.resultUrls[0] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3152,
+        592
+      ],
+      "id": "ea39229d-f7fd-4c1d-a810-9e2d45f5aef7",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/new-google-sheet-document-id/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/new-google-sheet-document-id/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Blog Content": "={{ $json.text }}",
+            "Video Link": "={{ $json.data.response.resultUrls[0] }}",
+            "Status": "Pending Review"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Prompt",
+              "displayName": "Prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Blog Content",
+              "displayName": "Blog Content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video Link",
+              "displayName": "Video Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3488,
+        512
+      ],
+      "id": "e4350a7d-dba8-4576-a24b-cdb608c6c384",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "abcdefgh",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/new-google-sheet-document-id/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/new-google-sheet-document-id/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Blog Content": "={{ $json.text }}",
+            "Status": "Pending Review",
+            "Topic": "={{ $('Code in JavaScript3').item.json.selected_topic }}"
+          },
+          "matchingColumns": [
+            "Topic"
+          ],
+          "schema": [
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Prompt",
+              "displayName": "Prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Blog Content",
+              "displayName": "Blog Content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Video Link",
+              "displayName": "Video Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2736,
+        0
+      ],
+      "id": "b36356f9-a132-4fae-a998-fab845a06df9",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "abcdefgh",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Filter": [
+      {
+        "json": {
+          "selected_topic": "How to Build & Sell AI Agent Workforces as a Beginner | FULL COURSE",
+          "content_title_idea": "Build & Sell AI Agent Workforces as a Beginner",
+          "content_prompt_type": "YouTube Video",
+          "generation_prompt": "YouTube Video #1 Script Outline: Generate a step-by-step outline for a short video script that details how a beginner can start building and selling AI Agent Workforces."
+        }
+      }
+    ],
+    "HTTP Request": [
+      {
+        "json": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "taskId": "5a7fe9f0ee969c21624d09a4d0e1b8ee"
+          }
+        }
+      }
+    ],
+    "HTTP Request1": [
+      {
+        "json": {
+          "code": 200,
+          "msg": "success",
+          "data": {
+            "taskId": "5a7fe9f0ee969c21624d09a4d0e1b8ee",
+            "paramJson": "{\"aspectRatio\":\"16:9\",\"enableFallback\":false,\"enableTranslation\":true,\"generationType\":\"TEXT_2_VIDEO\",\"model\":\"veo3_fast\",\"prompt\":\"YouTube Video #1 Script Outline: Generate a step-by-step outline for a short video script that details how a beginner can start building and selling AI Agent Workforces.\",\"seeds\":12345}",
+            "response": {
+              "taskId": "5a7fe9f0ee969c21624d09a4d0e1b8ee",
+              "resolution": "720p",
+              "originUrls": null,
+              "resultUrls": [
+                "new-video-download-url"
+              ],
+              "hasAudioList": [
+                true
+              ],
+              "seeds": [
+                12345
+              ]
+            },
+            "successFlag": 1,
+            "fallbackFlag": false,
+            "completeTime": 1764278103000,
+            "createTime": 1764278039000,
+            "errorCode": null,
+            "errorMessage": null
+          }
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Youtube search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google_trends search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google_trends search": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Youtube search": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5c90dd01-3ae6-438f-850f-037b6ab31d4f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e10f5dbe418498bb2ca34077794f96658b7cf0a94f51677d048fa4b060e8e4b9"
+  },
+  "id": "pt1wNELzI4Y2r8ho",
+  "tags": [
+    {
+      "updatedAt": "2025-11-22T15:05:33.893Z",
+      "createdAt": "2025-11-22T15:05:33.893Z",
+      "id": "rpmVyRAo1fpnxDfv",
+      "name": "Research Automation"
+    }
+  ]
+}
